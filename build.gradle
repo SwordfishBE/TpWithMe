@@ -11,9 +11,9 @@ if (providers.gradleProperty('testAsync').isPresent()
     throw new GradleException('Async is incompatible with Moonrise and OPAC; run these compatibility tests separately.')
 }
 
-for (String unavailable : ['testOpac', 'testEssentialCommands', 'testAsync']) {
+for (String unavailable : ['testOpac', 'testEssentialCommands', 'testAsync', 'testMoonrise']) {
     if (providers.gradleProperty(unavailable).isPresent()) {
-        throw new GradleException("${unavailable} is not available for Minecraft ${project.minecraft_version}; do not load the old 26.3 test binaries.")
+        throw new GradleException("${unavailable} has no validated test binary for Minecraft ${project.minecraft_version}.")
     }
 }
 
@@ -56,13 +56,8 @@ dependencies {
     // Minecraft 26.1+ is non-obfuscated, so Loom uses standard configurations.
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    include(implementation("me.lucko:fabric-permissions-api:0.7.0"))
-    gametestCompileOnly "maven.modrinth:open-parties-and-claims:KBCCg0os"
     if (providers.gradleProperty('testC2me').isPresent()) {
-        gametestRuntimeOnly "maven.modrinth:c2me-fabric:bvOHPArP"
-    }
-    if (providers.gradleProperty('testMoonrise').isPresent()) {
-        gametestRuntimeOnly "maven.modrinth:moonrise-opt:7QHz5gbK"
+        gametestRuntimeOnly "maven.modrinth:c2me-fabric:fyReexgu"
     }
     if (providers.gradleProperty('testLeashedTeleportJar').isPresent()) {
         gametestRuntimeOnly files(providers.gradleProperty('testLeashedTeleportJar').get())

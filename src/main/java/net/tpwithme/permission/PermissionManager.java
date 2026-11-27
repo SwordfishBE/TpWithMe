@@ -1,7 +1,8 @@
 package net.tpwithme.permission;
 
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import net.fabricmc.fabric.api.permission.v1.PermissionContextOwner;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.tpwithme.TpWithMe;
 import net.tpwithme.config.TpWithMeConfig;
@@ -15,6 +16,11 @@ public final class PermissionManager {
             "tpwithme.enderpearlteleport";
     public static final String CHORUS_FRUIT_TELEPORT_PERMISSION =
             "tpwithme.chorusfruitteleport";
+
+    private static final Identifier USE_NODE = fabricNode(USE_PERMISSION);
+    private static final Identifier CROSS_DIMENSION_NODE = fabricNode(CROSS_DIMENSIONAL_TELEPORT_PERMISSION);
+    private static final Identifier ENDER_PEARL_NODE = fabricNode(ENDER_PEARL_TELEPORT_PERMISSION);
+    private static final Identifier CHORUS_FRUIT_NODE = fabricNode(CHORUS_FRUIT_TELEPORT_PERMISSION);
 
     private static boolean luckPermsInstalled;
     private static volatile boolean luckPermsActive;
@@ -44,18 +50,27 @@ public final class PermissionManager {
     }
 
     public static boolean canUse(ServerPlayer player) {
-        return !luckPermsActive || Permissions.check(player, USE_PERMISSION, false);
+        return can(player, USE_NODE);
     }
 
     public static boolean canCrossDimensionalTeleport(ServerPlayer player) {
-        return !luckPermsActive || Permissions.check(player, CROSS_DIMENSIONAL_TELEPORT_PERMISSION, false);
+        return can(player, CROSS_DIMENSION_NODE);
     }
 
     public static boolean canEnderPearlTeleport(ServerPlayer player) {
-        return !luckPermsActive || Permissions.check(player, ENDER_PEARL_TELEPORT_PERMISSION, false);
+        return can(player, ENDER_PEARL_NODE);
     }
 
     public static boolean canChorusFruitTeleport(ServerPlayer player) {
-        return !luckPermsActive || Permissions.check(player, CHORUS_FRUIT_TELEPORT_PERMISSION, false);
+        return can(player, CHORUS_FRUIT_NODE);
+    }
+
+    private static boolean can(ServerPlayer player, Identifier node) {
+        return !luckPermsActive || ((PermissionContextOwner) player).checkPermission(node, false);
+    }
+
+    private static Identifier fabricNode(String luckPermsNode) {
+        // LuckPerms translates namespace:path back to the existing dotted node.
+        return Identifier.parse(luckPermsNode.replaceFirst("\\.", ":"));
     }
 }

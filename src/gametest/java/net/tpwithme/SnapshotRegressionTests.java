@@ -20,11 +20,11 @@ final class SnapshotRegressionTests {
         var dependency = FabricLoader.getInstance().getModContainer("tpwithme").orElseThrow()
                 .getMetadata().getDependencies().stream()
                 .filter(entry -> entry.getModId().equals("minecraft")).findFirst().orElseThrow();
-        for (String raw : new String[]{"26.4-snapshot-6", "26.4-snapshot-7", "26.4-snapshot-10",
+        for (String raw : new String[]{"26.4-snapshot-8", "26.4-snapshot-9", "26.4-snapshot-10",
                 "26.4-pre-1", "26.4-rc-1", "26.4"}) {
             check(h, dependency.matches(normalize(raw)), "Minecraft range accepts " + raw);
         }
-        for (String raw : new String[]{"26.3", "26.4-snapshot-1", "26.4-snapshot-5",
+        for (String raw : new String[]{"26.3", "26.4-snapshot-6", "26.4-snapshot-7",
                 "26.4.1", "26.5-snapshot-1", "26.5"}) {
             check(h, !dependency.matches(normalize(raw)), "Minecraft range rejects " + raw);
         }

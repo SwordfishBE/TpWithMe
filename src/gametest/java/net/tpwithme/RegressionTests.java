@@ -1,9 +1,10 @@
 package net.tpwithme;
 
-import me.lucko.fabric.api.permissions.v0.PermissionCheckEvent;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.util.TriState;
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionEvents;
+import net.fabricmc.fabric.api.permission.v1.PermissionNode;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -51,15 +52,16 @@ public class RegressionTests {
             permissionDeniedNode = null;
             PermissionManager.refreshState();
         });
-        PermissionCheckEvent.EVENT.register((source, permission) -> {
-            if (permissionDeniedPlayer != null) {
-                return source instanceof net.minecraft.commands.CommandSourceStack commandSource
-                        && commandSource.getEntity() instanceof ServerPlayer checked && checked.getUUID().equals(permissionDeniedPlayer)
-                        && permission.equals(permissionDeniedNode) ? TriState.FALSE : TriState.TRUE;
+        PermissionEvents.ON_REQUEST.register(new PermissionEvents.OnRequest() {
+            @Override
+            public <T> T handlePermissionRequest(PermissionContext context, PermissionNode<T> node) {
+                if (!node.key().getNamespace().equals("tpwithme")) return null;
+                String permission = node.key().getNamespace() + "." + node.key().getPath();
+                if (permissionDeniedPlayer != null) {
+                    return node.cast(!(permissionDeniedPlayer.equals(context.uuid()) && permission.equals(permissionDeniedNode)));
+                }
+                return permissionFixture ? node.cast(permission.equals(PermissionManager.USE_PERMISSION)) : null;
             }
-            return permissionFixture
-                    ? (permission.equals(PermissionManager.USE_PERMISSION) ? TriState.TRUE : TriState.FALSE)
-                    : TriState.DEFAULT;
         });
         // Retain the local mock-client fixture before any remote teleport can queue its unload.
         var recoveryBlock = h.absolutePos(new BlockPos(5, 1, 5));
@@ -70,6 +72,8 @@ public class RegressionTests {
         for (int x = 0; x < 32; x++) for (int z = 0; z < 32; z++) h.setBlock(x, 0, z, Blocks.STONE);
         ServerPlayer player = h.makeMockServerPlayerInLevel();
         h.runBeforeTestEnd(() -> h.getLevel().getServer().getPlayerList().remove(player));
+        CommandRegressionTests.run(h, player);
+        permissionNodes(h, player);
         var horse = h.spawn(EntityTypes.HORSE, new Vec3(5.5, 1, 5.5));
         horse.setNoAi(true);
         horse.setNoGravity(true);
@@ -145,10 +149,7 @@ public class RegressionTests {
         ReviewFollowupRegressionTests.run(h, player, horse, origin, target);
         CamelTeleportRegressionTests.run(h, player, origin, target);
         MountedTeleportRegressionTests.run(h, player, horse, origin, target);
-        if (FabricLoader.getInstance().isModLoaded("openpartiesandclaims")) {
-            OpacTests.run(h, player, horse, target);
-            PassengerOpacTests.run(h, player, origin, target);
-        } else {
+        if (!FabricLoader.getInstance().isModLoaded("openpartiesandclaims")) {
             check(h, OpenPartiesAndClaimsCompat.canTeleportInto(h.getLevel(), BlockPos.containing(target), player, TeleportType.GENERAL),
                     "OPAC absent permits normal operation");
         }
@@ -377,6 +378,33 @@ public class RegressionTests {
         check(h, waiting.isEmpty() && player.getVehicle() == null,
                 "disabling mod cancels terrain wait");
         TpWithMeConfig.get().enabled = true;
+    }
+
+    private static void permissionNodes(GameTestHelper h, ServerPlayer player) throws Exception {
+        Map<String, java.util.function.Predicate<ServerPlayer>> nodes = Map.of(
+                "tpwithme.use", PermissionManager::canUse,
+                "tpwithme.crossdimensionalteleport", PermissionManager::canCrossDimensionalTeleport,
+                "tpwithme.enderpearlteleport", PermissionManager::canEnderPearlTeleport,
+                "tpwithme.chorusfruitteleport", PermissionManager::canChorusFruitTeleport);
+        var active = field(PermissionManager.class, "luckPermsActive");
+        try {
+            for (var entry : nodes.entrySet()) {
+                active.setBoolean(null, true);
+                permissionDeniedPlayer = null;
+                check(h, !entry.getValue().test(player), "unset permission denies " + entry.getKey());
+                permissionDeniedPlayer = player.getUUID();
+                permissionDeniedNode = null;
+                check(h, entry.getValue().test(player), "provider grant permits " + entry.getKey());
+                permissionDeniedNode = entry.getKey();
+                check(h, !entry.getValue().test(player), "provider denial blocks " + entry.getKey());
+                active.setBoolean(null, false);
+                check(h, entry.getValue().test(player), "inactive integration bypasses " + entry.getKey());
+            }
+        } finally {
+            permissionDeniedPlayer = null;
+            permissionDeniedNode = null;
+            PermissionManager.refreshState();
+        }
     }
 
     private static void configAndUpdates(GameTestHelper h) throws Exception {

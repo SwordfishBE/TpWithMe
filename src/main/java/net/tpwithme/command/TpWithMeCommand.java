@@ -5,6 +5,8 @@ import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
 import net.tpwithme.TpWithMe;
 import net.tpwithme.config.TpWithMeConfig;
 import net.tpwithme.permission.PermissionManager;
@@ -22,10 +24,10 @@ public final class TpWithMeCommand {
         dispatcher.register(
                 Commands.literal("tpwithme")
                         .then(Commands.literal("info")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                                 .executes(TpWithMeCommand::executeInfo))
                         .then(Commands.literal("reload")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                                 .executes(TpWithMeCommand::executeReload))
         );
     }

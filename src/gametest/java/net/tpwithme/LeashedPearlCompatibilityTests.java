@@ -69,9 +69,6 @@ final class LeashedPearlCompatibilityTests {
             field(permissions, "luckPermsActive").setBoolean(null, false);
             configClass.getField("ender_pearl_teleport").setBoolean(config, true);
             TpWithMeConfig.get().enderPearlTeleport = true;
-            if (FabricLoader.getInstance().isModLoaded("openpartiesandclaims")) {
-                LeashedPearlOpacTests.run(h, player, horse, cow, horseSource, cowSource, target);
-            }
         } finally {
             permissionDeniedPlayer = null;
             permissionDeniedNode = null;
