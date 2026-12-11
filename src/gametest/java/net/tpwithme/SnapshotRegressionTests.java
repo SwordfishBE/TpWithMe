@@ -21,11 +21,11 @@ final class SnapshotRegressionTests {
                 .getMetadata().getDependencies().stream()
                 .filter(entry -> entry.getModId().equals("minecraft")).findFirst().orElseThrow();
         for (String raw : new String[]{"26.4-snapshot-8", "26.4-snapshot-9", "26.4-snapshot-10",
-                "26.4-pre-1", "26.4-rc-1", "26.4"}) {
+                "26.4-pre-1", "26.4-rc-1", "26.4", "26.4.1-rc-1", "26.4.1"}) {
             check(h, dependency.matches(normalize(raw)), "Minecraft range accepts " + raw);
         }
         for (String raw : new String[]{"26.3", "26.4-snapshot-6", "26.4-snapshot-7",
-                "26.4.1", "26.5-snapshot-1", "26.5"}) {
+                "26.4.2", "26.5-snapshot-1", "26.5"}) {
             check(h, !dependency.matches(normalize(raw)), "Minecraft range rejects " + raw);
         }
         var currentVersion = ModrinthUpdateChecker.class.getDeclaredMethod("currentMinecraftVersion");
